@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 import ollama
 
 # Local modules
+from memory import list_chats, save_chat, load_chat
 from tools import Tools, FUNCTION_NAME_TO_FUNCTION
 
 load_dotenv()  # by default looks for .env file
@@ -19,9 +20,7 @@ messages = []
 
 # Safety limit: the max number of model rounds for ONE user question
 MAX_STEPS = 5
-
-messages.append(
-    {
+SYSTEM_PROMPT = {
         "role": "system",
         "content": (
             "You are a helpful, humble assistant for Zorvex Technologies employees. "
@@ -35,7 +34,7 @@ messages.append(
             "Keep answers under 100 words."  
         ),
     }
-)
+messages = [SYSTEM_PROMPT]
 
 def stream_chat(history):
     stream = client.chat(
@@ -94,6 +93,24 @@ def build_tool_calls_payload(tool_calls):
     return payload
 
 
+
+##before the chat, offer them to resume the last chat
+existing_chats = list_chats()
+if existing_chats:
+    last_chat = existing_chats[0]
+    answer = input(f"Resume last chat '{last_chat['file_name']}'? (y/n): ")
+    if answer.lower() == "y":
+        data = load_chat(last_chat['file_name'])
+        if data is not None:
+            messages = [SYSTEM_PROMPT] + data ["messages"]
+            file_name = last_chat['file_name']
+            print(f"Resumed chat '{last_chat['file_name']}' with {len(messages)} messages.")
+        else:
+            print(f"Failed to load chat '{last_chat['file_name']}'. Starting a new chat.")
+        
+        
+        
+        
 # Chat loop starts from here
 while True:
     user_input = input("\nAbhishek: ")
